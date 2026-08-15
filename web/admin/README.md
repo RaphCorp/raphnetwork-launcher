@@ -26,5 +26,4 @@ If not set, a strong password is generated once and stored in:
 All mutating endpoints require a valid session + CSRF token.
 
 
-If your host web root is read-only, define ADMIN_DATA_DIR to a writable location (for example /home/container/data/raph_admin).
-
+If your host web root is read-only, define ADMIN_DATA_DIR to a writable location (for example /home/container/data/raph_admin)

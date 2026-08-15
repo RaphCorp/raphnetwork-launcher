@@ -1,7 +1,7 @@
 {
     "name": "RaphNetwork-Launcher",
     "preductname": "RaphNetwork Launcher",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "description": "The official launcher for RaphNetwork and RaphCorp Interactive.",
     "main": "src/app.js",
     "author": {

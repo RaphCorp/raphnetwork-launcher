@@ -21,15 +21,35 @@ class Config {
     }
 
     async getInstanceList() {
-        let urlInstance = `${url}/instances`
-        let instances = await nodeFetch(urlInstance).then(res => res.json()).catch(err => err)
-        let instancesList = []
-        instances = Object.entries(instances)
+        let urlInstance = `${url.replace(/\/+$/, '')}/instances`
+        let response = await nodeFetch(urlInstance).catch(err => { throw { error: err } })
 
-        for (let [name, data] of instances) {
-            let instance = data
-            instancesList.push(instance)
+        if (!response || response.status !== 200) {
+            throw { error: { code: response?.statusText || 'error', message: 'Instances server not accessible' } }
         }
+
+        let instances
+        try {
+            instances = await response.json()
+        } catch (err) {
+            throw { error: err }
+        }
+
+        let instancesList = []
+        if (Array.isArray(instances)) {
+            for (let item of instances) {
+                if (item && typeof item === 'object') {
+                    instancesList.push({ ...item, name: item.name || item.id })
+                }
+            }
+        } else if (instances && typeof instances === 'object') {
+            for (let [name, data] of Object.entries(instances)) {
+                if (data && typeof data === 'object') {
+                    instancesList.push({ ...data, name: data.name || name })
+                }
+            }
+        }
+
         return instancesList
     }
 

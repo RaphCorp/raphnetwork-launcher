@@ -33,8 +33,8 @@ class Login {
 
         microsoftBtn.addEventListener("click", () => {
             popupLogin.openPopup({
-                title: 'Connexion',
-                content: 'Veuillez patienter...',
+                title: 'Sign in',
+                content: 'Please wait...',
                 color: 'var(--color)'
             });
 
@@ -49,7 +49,7 @@ class Login {
 
             }).catch(err => {
                 popupLogin.openPopup({
-                    title: 'Erreur',
+                    title: 'Error',
                     content: err,
                     options: true
                 });
@@ -69,8 +69,8 @@ class Login {
         connectOffline.addEventListener('click', async () => {
             if (emailOffline.value.length < 3) {
                 popupLogin.openPopup({
-                    title: 'Erreur',
-                    content: 'Votre pseudo doit faire au moins 3 caractères.',
+                    title: 'Error',
+                    content: 'Your username must be at least 3 characters long.',
                     options: true
                 });
                 return;
@@ -78,8 +78,8 @@ class Login {
 
             if (emailOffline.value.match(/ /g)) {
                 popupLogin.openPopup({
-                    title: 'Erreur',
-                    content: 'Votre pseudo ne doit pas contenir d\'espaces.',
+                    title: 'Error',
+                    content: 'Your username cannot contain spaces.',
                     options: true
                 });
                 return;
@@ -89,7 +89,7 @@ class Login {
 
             if (MojangConnect.error) {
                 popupLogin.openPopup({
-                    title: 'Erreur',
+                    title: 'Error',
                     content: MojangConnect.message,
                     options: true
                 });
@@ -118,15 +118,15 @@ class Login {
 
         AZauthConnectBTN.addEventListener('click', async () => {
             PopupLogin.openPopup({
-                title: 'Connexion en cours...',
-                content: 'Veuillez patienter...',
+                title: 'Signing in...',
+                content: 'Please wait...',
                 color: 'var(--color)'
             });
 
             if (AZauthEmail.value == '' || AZauthPassword.value == '') {
                 PopupLogin.openPopup({
-                    title: 'Erreur',
-                    content: 'Veuillez remplir tous les champs.',
+                    title: 'Error',
+                    content: 'Please fill in all the fields.',
                     options: true
                 });
                 return;
@@ -136,7 +136,7 @@ class Login {
 
             if (AZauthConnect.error) {
                 PopupLogin.openPopup({
-                    title: 'Erreur',
+                    title: 'Error',
                     content: AZauthConnect.message,
                     options: true
                 });
@@ -153,15 +153,15 @@ class Login {
 
                 connectAZauthA2F.addEventListener('click', async () => {
                     PopupLogin.openPopup({
-                        title: 'Connexion en cours...',
-                        content: 'Veuillez patienter...',
+                        title: 'Signing in...',
+                        content: 'Please wait...',
                         color: 'var(--color)'
                     });
 
                     if (AZauthA2F.value == '') {
                         PopupLogin.openPopup({
-                            title: 'Erreur',
-                            content: 'Veuillez entrer le code A2F.',
+                            title: 'Error',
+                            content: 'Please enter the 2FA code.',
                             options: true
                         });
                         return;
@@ -171,7 +171,7 @@ class Login {
 
                     if (AZauthConnect.error) {
                         PopupLogin.openPopup({
-                            title: 'Erreur',
+                            title: 'Error',
                             content: AZauthConnect.message,
                             options: true
                         });
@@ -190,19 +190,33 @@ class Login {
 
     async saveData(connectionData) {
         let configClient = await this.db.readData('configClient');
+        if (!configClient) {
+            configClient = {
+                account_selected: null,
+                instance_select: null,
+                java_config: { java_path: null, java_memory: { min: 2, max: 4 } },
+                game_config: { screen_size: { width: 854, height: 480 } },
+                launcher_config: { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true }
+            }
+            await this.db.createData('configClient', configClient)
+        }
+
         let account = await this.db.createData('accounts', connectionData)
         let instanceSelect = configClient.instance_select
-        let instancesList = await config.getInstanceList()
+        let instancesList = await config.getInstanceList().catch(err => {
+            console.error(err)
+            return []
+        })
         configClient.account_selected = account.ID;
 
         for (let instance of instancesList) {
             if (instance.whitelistActive) {
                 let whitelist = instance.whitelist.find(whitelist => whitelist == account.name)
-                if (whitelist !== account.name) {
-                    if (instance.name == instanceSelect) {
-                        let newInstanceSelect = instancesList.find(i => i.whitelistActive == false)
+                if (whitelist !== account.name && instance.name == instanceSelect) {
+                    let newInstanceSelect = instancesList.find(i => i.whitelistActive == false)
+                    if (newInstanceSelect) {
                         configClient.instance_select = newInstanceSelect.name
-                        await setStatus(newInstanceSelect.status)
+                        setStatus(newInstanceSelect.status)
                     }
                 }
             }

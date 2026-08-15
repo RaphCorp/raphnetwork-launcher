@@ -50,8 +50,8 @@ class Settings {
                 let id = e.target.id
                 if (e.target.classList.contains('account')) {
                     popupAccount.openPopup({
-                        title: 'Connexion',
-                        content: 'Veuillez patienter...',
+                        title: 'Sign in',
+                        content: 'Please wait...',
                         color: 'var(--color)'
                     })
 
@@ -69,8 +69,8 @@ class Settings {
 
                 if (e.target.classList.contains("delete-profile")) {
                     popupAccount.openPopup({
-                        title: 'Connexion',
-                        content: 'Veuillez patienter...',
+                        title: 'Please wait...',
+                        content: 'Please wait...',
                         color: 'var(--color)'
                     })
                     await this.db.deleteData('accounts', id);
@@ -82,12 +82,14 @@ class Settings {
 
                     let configClient = await this.db.readData('configClient');
 
-                    if (configClient.account_selected == id) {
+                    if (configClient && configClient.account_selected == id) {
                         let allAccounts = await this.db.readAllData('accounts');
-                        configClient.account_selected = allAccounts[0].ID
-                        accountSelect(allAccounts[0]);
-                        let newInstanceSelect = await this.setInstance(allAccounts[0]);
-                        configClient.instance_select = newInstanceSelect.instance_select
+                        if (allAccounts.length) {
+                            configClient.account_selected = allAccounts[0].ID
+                            accountSelect(allAccounts[0]);
+                            let newInstanceSelect = await this.setInstance(allAccounts[0]);
+                            configClient.instance_select = newInstanceSelect.instance_select
+                        }
                         return await this.db.updateData('configClient', configClient);
                     }
                 }
@@ -101,17 +103,30 @@ class Settings {
 
     async setInstance(auth) {
         let configClient = await this.db.readData('configClient')
+        if (!configClient) {
+            configClient = {
+                account_selected: null,
+                instance_select: null,
+                java_config: { java_path: null, java_memory: { min: 2, max: 4 } },
+                game_config: { screen_size: { width: 854, height: 480 } },
+                launcher_config: { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true }
+            }
+            await this.db.createData('configClient', configClient)
+        }
         let instanceSelect = configClient.instance_select
-        let instancesList = await config.getInstanceList()
+        let instancesList = await config.getInstanceList().catch(err => {
+            console.error(err)
+            return []
+        })
 
         for (let instance of instancesList) {
             if (instance.whitelistActive) {
                 let whitelist = instance.whitelist.find(whitelist => whitelist == auth.name)
-                if (whitelist !== auth.name) {
-                    if (instance.name == instanceSelect) {
-                        let newInstanceSelect = instancesList.find(i => i.whitelistActive == false)
+                if (whitelist !== auth.name && instance.name == instanceSelect) {
+                    let newInstanceSelect = instancesList.find(i => i.whitelistActive == false)
+                    if (newInstanceSelect) {
                         configClient.instance_select = newInstanceSelect.name
-                        await setStatus(newInstanceSelect.status)
+                        setStatus(newInstanceSelect.status)
                     }
                 }
             }
@@ -136,6 +151,11 @@ class Settings {
         } : { ramMin: "1", ramMax: "2" };
 
         if (totalMem < ram.ramMin) {
+            if (!config) {
+                config = { java_config: { java_memory: { min: 1, max: 2 } } };
+            } else {
+                config.java_config = config.java_config || {};
+            }
             config.java_config.java_memory = { min: 1, max: 2 };
             this.db.updateData('configClient', config);
             ram = { ramMin: "1", ramMax: "2" }
@@ -163,7 +183,7 @@ class Settings {
         javaPathText.textContent = `${await appdata()}/${process.platform == 'darwin' ? this.config.dataDirectory : `.${this.config.dataDirectory}`}/runtime`;
 
         let configClient = await this.db.readData('configClient')
-        let javaPath = configClient?.java_config?.java_path || 'Utiliser la version de java livre avec le launcher';
+        let javaPath = configClient?.java_config?.java_path || 'Use the Java version bundled with the launcher';
         let javaPathInputTxt = document.querySelector(".java-path-input-text");
         let javaPathInputFile = document.querySelector(".java-path-input-file");
         javaPathInputTxt.value = javaPath;
@@ -182,14 +202,16 @@ class Settings {
                 let configClient = await this.db.readData('configClient')
                 let file = javaPathInputFile.files[0].path;
                 javaPathInputTxt.value = file;
+                configClient.java_config = configClient.java_config || {};
                 configClient.java_config.java_path = file
                 await this.db.updateData('configClient', configClient);
-            } else alert("Le nom du fichier doit être java ou javaw");
+            } else alert("The file name must be java or javaw");
         });
 
         document.querySelector(".java-path-reset").addEventListener("click", async () => {
             let configClient = await this.db.readData('configClient')
-            javaPathInputTxt.value = 'Utiliser la version de java livre avec le launcher';
+            javaPathInputTxt.value = 'Use the Java version bundled with the launcher';
+            configClient.java_config = configClient.java_config || {};
             configClient.java_config.java_path = null
             await this.db.updateData('configClient', configClient);
         });

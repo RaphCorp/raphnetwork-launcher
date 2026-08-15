@@ -27,7 +27,7 @@ class Home {
                     <div class="news-header">
                         <img class="server-status-icon" src="assets/images/icon/icon.png">
                         <div class="header-text">
-                            <div class="title">Aucun news n'ai actuellement disponible.</div>
+                            <div class="title">No news is currently available.</div>
                         </div>
                         <div class="date">
                             <div class="day">${date.day}</div>
@@ -36,7 +36,7 @@ class Home {
                     </div>
                     <div class="news-content">
                         <div class="bbWrapper">
-                            <p>Vous pourrez suivre ici toutes les news relative au serveur.</p>
+                            <p>Follow all the latest server news here.</p>
                         </div>
                     </div>`
                 newsElement.appendChild(blockNews);
@@ -59,7 +59,7 @@ class Home {
                         <div class="news-content">
                             <div class="bbWrapper">
                                 <p>${News.content.replace(/\n/g, '</br>')}</p>
-                                <p class="news-author">Auteur - <span>${News.author}</span></p>
+                                <p class="news-author">Author - <span>${News.author}</span></p>
                             </div>
                         </div>`
                     newsElement.appendChild(blockNews);
@@ -82,7 +82,7 @@ class Home {
                     </div>
                     <div class="news-content">
                         <div class="bbWrapper">
-                            <p>Impossible de contacter le serveur des news.</br>Merci de vérifier votre configuration.</p>
+                            <p>Unable to reach the news server.<br>Please check your configuration.</p>
                         </div>
                     </div>`
             newsElement.appendChild(blockNews);
@@ -99,11 +99,31 @@ class Home {
         });
     }
 
+    isInstanceAccessible(instance, auth) {
+        if (!instance) return false
+        if (!instance.whitelistActive) return true
+        return Boolean(auth && Array.isArray(instance.whitelist) && instance.whitelist.includes(auth.name))
+    }
+
+    accessibleInstance(instancesList, auth) {
+        if (!Array.isArray(instancesList) || instancesList.length === 0) return null
+        return instancesList.find(instance => this.isInstanceAccessible(instance, auth)) || instancesList[0] || null
+    }
+
     async instancesSelect() {
         let configClient = await this.db.readData('configClient')
-        let auth = await this.db.readData('accounts', configClient.account_selected)
-        let instancesList = await config.getInstanceList()
-        let instanceSelect = instancesList.find(i => i.name == configClient?.instance_select) ? configClient?.instance_select : null
+        let auth = await this.db.readData('accounts', configClient?.account_selected)
+
+        let instancesList = await config.getInstanceList().catch(err => {
+            console.error(err)
+            new popup().openPopup({
+                title: 'Error',
+                content: 'Unable to load the instances. Please check your connection and try again.',
+                color: 'red',
+                options: true
+            })
+            return []
+        })
 
         let instanceBTN = document.querySelector('.play-instance')
         let instancePopup = document.querySelector('.instance-popup')
@@ -115,76 +135,69 @@ class Home {
             instanceBTN.style.paddingRight = '0'
         }
 
-        if (!instanceSelect) {
-            let newInstanceSelect = instancesList.find(i => i.whitelistActive == false)
-            let configClient = await this.db.readData('configClient')
-            configClient.instance_select = newInstanceSelect.name
-            instanceSelect = newInstanceSelect.name
+        if (instancesList.length === 0) {
+            new popup().openPopup({
+                title: 'Error',
+                content: 'No instances are currently available.',
+                color: 'red',
+                options: true
+            })
+            return
+        }
+
+        if (!configClient) {
+            configClient = { account_selected: null, instance_select: null }
+            await this.db.createData('configClient', configClient)
+        }
+
+        let fallbackInstance = this.accessibleInstance(instancesList, auth)
+        let currentSelected = instancesList.find(i => i.name == configClient.instance_select)
+        let instanceSelect = currentSelected && this.isInstanceAccessible(currentSelected, auth) ? configClient.instance_select : null
+
+        if (!instanceSelect && fallbackInstance) {
+            configClient.instance_select = fallbackInstance.name
+            instanceSelect = fallbackInstance.name
+            setStatus(fallbackInstance.status)
             await this.db.updateData('configClient', configClient)
         }
 
         for (let instance of instancesList) {
-            if (instance.whitelistActive) {
-                let whitelist = instance.whitelist.find(whitelist => whitelist == auth?.name)
-                if (whitelist !== auth?.name) {
-                    if (instance.name == instanceSelect) {
-                        let newInstanceSelect = instancesList.find(i => i.whitelistActive == false)
-                        let configClient = await this.db.readData('configClient')
-                        configClient.instance_select = newInstanceSelect.name
-                        instanceSelect = newInstanceSelect.name
-                        setStatus(newInstanceSelect.status)
-                        await this.db.updateData('configClient', configClient)
-                    }
-                }
-            } else console.log(`Initializing instance ${instance.name}...`)
+            if (this.isInstanceAccessible(instance, auth)) {
+                console.log(`Initializing instance ${instance.name}...`)
+            }
             if (instance.name == instanceSelect) setStatus(instance.status)
         }
 
         instancePopup.addEventListener('click', async e => {
             let configClient = await this.db.readData('configClient')
+            if (!configClient) return
 
             if (e.target.classList.contains('instance-elements')) {
                 let newInstanceSelect = e.target.id
                 let activeInstanceSelect = document.querySelector('.active-instance')
 
-                if (activeInstanceSelect) activeInstanceSelect.classList.toggle('active-instance');
-                e.target.classList.add('active-instance');
+                if (activeInstanceSelect) activeInstanceSelect.classList.toggle('active-instance')
+                e.target.classList.add('active-instance')
 
                 configClient.instance_select = newInstanceSelect
                 await this.db.updateData('configClient', configClient)
-                instanceSelect = instancesList.filter(i => i.name == newInstanceSelect)
+                instanceSelect = newInstanceSelect
                 instancePopup.style.display = 'none'
-                let instance = await config.getInstanceList()
-                let options = instance.find(i => i.name == configClient.instance_select)
-                await setStatus(options.status)
+                let options = instancesList.find(i => i.name == newInstanceSelect)
+                if (options) await setStatus(options.status)
             }
         })
 
         instanceBTN.addEventListener('click', async e => {
             let configClient = await this.db.readData('configClient')
-            let instanceSelect = configClient.instance_select
-            let auth = await this.db.readData('accounts', configClient.account_selected)
+            let instanceSelect = configClient?.instance_select
+            let auth = await this.db.readData('accounts', configClient?.account_selected)
 
             if (e.target.classList.contains('instance-select')) {
                 instancesListPopup.innerHTML = ''
                 for (let instance of instancesList) {
-                    if (instance.whitelistActive) {
-                        instance.whitelist.map(whitelist => {
-                            if (whitelist == auth?.name) {
-                                if (instance.name == instanceSelect) {
-                                    instancesListPopup.innerHTML += `<div id="${instance.name}" class="instance-elements active-instance">${instance.name}</div>`
-                                } else {
-                                    instancesListPopup.innerHTML += `<div id="${instance.name}" class="instance-elements">${instance.name}</div>`
-                                }
-                            }
-                        })
-                    } else {
-                        if (instance.name == instanceSelect) {
-                            instancesListPopup.innerHTML += `<div id="${instance.name}" class="instance-elements active-instance">${instance.name}</div>`
-                        } else {
-                            instancesListPopup.innerHTML += `<div id="${instance.name}" class="instance-elements">${instance.name}</div>`
-                        }
-                    }
+                    if (!this.isInstanceAccessible(instance, auth)) continue
+                    instancesListPopup.innerHTML += `<div id="${instance.name}" class="instance-elements${instance.name == instanceSelect ? ' active-instance' : ''}">${instance.name}</div>`
                 }
 
                 instancePopup.style.display = 'flex'
@@ -199,14 +212,52 @@ class Home {
     async startGame() {
         let launch = new Launch()
         let configClient = await this.db.readData('configClient')
-        let instance = await config.getInstanceList()
-        let authenticator = await this.db.readData('accounts', configClient.account_selected)
-        let options = instance.find(i => i.name == configClient.instance_select)
+        let instance = await config.getInstanceList().catch(err => {
+            console.error(err)
+            return []
+        })
+        let authenticator = configClient ? await this.db.readData('accounts', configClient.account_selected) : undefined
+        let options = configClient ? instance.find(i => i.name == configClient.instance_select) : undefined
 
         let playInstanceBTN = document.querySelector('.play-instance')
         let infoStartingBOX = document.querySelector('.info-starting-game')
         let infoStarting = document.querySelector(".info-starting-game-text")
         let progressBar = document.querySelector('.progress-bar')
+
+        if (!configClient) {
+            configClient = {
+                account_selected: null,
+                instance_select: null,
+                java_config: { java_path: null, java_memory: { min: 2, max: 4 } },
+                game_config: { screen_size: { width: 854, height: 480 } },
+                launcher_config: { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true }
+            }
+            await this.db.createData('configClient', configClient)
+        } else {
+            configClient.java_config = configClient.java_config || { java_path: null, java_memory: { min: 2, max: 4 } }
+            configClient.game_config = configClient.game_config || { screen_size: { width: 854, height: 480 } }
+            configClient.launcher_config = configClient.launcher_config || { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true }
+        }
+
+        if (!options) {
+            new popup().openPopup({
+                title: 'Error',
+                content: 'No instance selected. Please select an instance and try again.',
+                color: 'red',
+                options: true
+            })
+            return
+        }
+
+        if (!authenticator) {
+            new popup().openPopup({
+                title: 'Error',
+                content: 'No account selected. Please sign in before launching the game.',
+                color: 'red',
+                options: true
+            })
+            return
+        }
 
         let opt = {
             url: options.url,
@@ -260,14 +311,14 @@ class Home {
         });
 
         launch.on('progress', (progress, size) => {
-            infoStarting.innerHTML = `Téléchargement ${((progress / size) * 100).toFixed(0)}%`
+            infoStarting.innerHTML = `Downloading ${((progress / size) * 100).toFixed(0)}%`
             ipcRenderer.send('main-window-progress', { progress, size })
             progressBar.value = progress;
             progressBar.max = size;
         });
 
         launch.on('check', (progress, size) => {
-            infoStarting.innerHTML = `Vérification ${((progress / size) * 100).toFixed(0)}%`
+            infoStarting.innerHTML = `Verifying ${((progress / size) * 100).toFixed(0)}%`
             ipcRenderer.send('main-window-progress', { progress, size })
             progressBar.value = progress;
             progressBar.max = size;
@@ -287,7 +338,7 @@ class Home {
         launch.on('patch', patch => {
             console.log(patch);
             ipcRenderer.send('main-window-progress-load')
-            infoStarting.innerHTML = `Patch en cours...`
+            infoStarting.innerHTML = `Patching...`
         });
 
         launch.on('data', (e) => {
@@ -297,7 +348,7 @@ class Home {
             };
             new logger('Minecraft', '#36b030');
             ipcRenderer.send('main-window-progress-load')
-            infoStarting.innerHTML = `Demarrage en cours...`
+            infoStarting.innerHTML = `Starting...`
             console.log(e);
         })
 
@@ -308,7 +359,7 @@ class Home {
             ipcRenderer.send('main-window-progress-reset')
             infoStartingBOX.style.display = "none"
             playInstanceBTN.style.display = "flex"
-            infoStarting.innerHTML = `Vérification`
+            infoStarting.innerHTML = `Verifying`
             new logger(pkg.name, '#7289da');
             console.log('Close');
         });
@@ -317,7 +368,7 @@ class Home {
             let popupError = new popup()
 
             popupError.openPopup({
-                title: 'Erreur',
+                title: 'Error',
                 content: err.error,
                 color: 'red',
                 options: true
@@ -329,7 +380,7 @@ class Home {
             ipcRenderer.send('main-window-progress-reset')
             infoStartingBOX.style.display = "none"
             playInstanceBTN.style.display = "flex"
-            infoStarting.innerHTML = `Vérification`
+            infoStarting.innerHTML = `Verifying`
             new logger(pkg.name, '#7289da');
             console.log(err);
         });
@@ -340,7 +391,7 @@ class Home {
         let year = date.getFullYear()
         let month = date.getMonth() + 1
         let day = date.getDate()
-        let allMonth = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+        let allMonth = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
         return { year: year, month: allMonth[month - 1], day: day }
     }
 }

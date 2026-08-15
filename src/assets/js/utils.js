@@ -66,10 +66,12 @@ async function addAccount(data) {
 }
 
 async function accountSelect(data) {
-    let account = document.getElementById(`${data.ID}`);
+    let id = data?.ID ?? data
+    let account = document.getElementById(`${id}`)
     let activeAccount = document.querySelector('.account-select')
 
     if (activeAccount) activeAccount.classList.toggle('account-select');
+    if (!account) return;
     account.classList.add('account-select');
     if (data?.profile?.skins[0]?.base64) headplayer(data.profile.skins[0].base64);
 }
@@ -84,11 +86,15 @@ async function setStatus(opt) {
     let statusServerElement = document.querySelector('.server-status-text')
     let playersOnline = document.querySelector('.status-player-count .player-count')
 
-    if (!opt) {
+    let showOffline = () => {
         statusServerElement.classList.add('red')
-        statusServerElement.innerHTML = `Ferme - 0 ms`
+        statusServerElement.innerHTML = `Offline - 0 ms`
         document.querySelector('.status-player-count').classList.add('red')
         playersOnline.innerHTML = '0'
+    }
+
+    if (!opt || !opt.ip) {
+        showOffline()
         return
     }
 
@@ -100,13 +106,10 @@ async function setStatus(opt) {
     if (!statusServer.error) {
         statusServerElement.classList.remove('red')
         document.querySelector('.status-player-count').classList.remove('red')
-        statusServerElement.innerHTML = `En ligne - ${statusServer.ms ? statusServer.ms : 0} ms`
+        statusServerElement.innerHTML = `Online - ${statusServer.ms ? statusServer.ms : 0} ms`
         playersOnline.innerHTML = statusServer.playersConnect ? statusServer.playersConnect : '0'
     } else {
-        statusServerElement.classList.add('red')
-        statusServerElement.innerHTML = `Ferme - 0 ms`
-        document.querySelector('.status-player-count').classList.add('red')
-        playersOnline.innerHTML = '0'
+        showOffline()
     }
 }
 

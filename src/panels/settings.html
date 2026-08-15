@@ -1,34 +1,34 @@
 <div class="container">
     <div class="nav-settings">
-        <p>Parametres</p>
+        <p>Settings</p>
         <div class="nav-box">
-            <div id="account" class="nav-settings-btn active-settings-BTN">Comptes</div>
+            <div id="account" class="nav-settings-btn active-settings-BTN">Accounts</div>
             <div id="java" class="nav-settings-btn">Java</div>
             <div id="resolution" class="nav-settings-btn">Resolution</div>
             <div id="launcher" class="nav-settings-btn">Launcher</div>
-            <div id="save" class="nav-settings-btn">Retour accueil</div>
+            <div id="save" class="nav-settings-btn">Back to home</div>
         </div>
     </div>
 
     <div id="account-tab" class="container-settings active-container-settings">
-        <div class="titre-tab">Comptes joueurs</div>
+        <div class="titre-tab">Player accounts</div>
 
         <div class="accounts-list content-scroll">
             <div class="account" id="add">
                 <div class="add-profile">
                     <div class="icon-account-add"></div>
                 </div>
-                <div class="add-text-profile">Ajouter un compte</div>
+                <div class="add-text-profile">Add an account</div>
             </div>
         </div>
     </div>
 
     <div id="java-tab" class="container-settings content-scroll">
-        <div class="titre-tab">Memoire RAM</div>
+        <div class="titre-tab">RAM memory</div>
         <div class="settings-elements-box">
             <div class="setting-text">
-                Definissez la RAM allouee au jeu. Augmenter cette valeur peut ameliorer les performances, mais laissez de la memoire libre pour vos autres applications.
-                Il est recommande de ne pas depasser 50% de la RAM totale.
+                Set the RAM allocated to the game. Increasing this value can improve performance, but leave some memory free for your other applications.
+                It is recommended not to exceed 50% of the total RAM.
             </div>
             <div class="settings-elements content-evenly">
                 <div class="memory-slider" min="0.5" max="8" step="0.5">
@@ -43,34 +43,34 @@
                     </div>
                 </div>
                 <div class="ram-info-block">
-                    <b>Total RAM detecte: <span id="total-ram">0 Go</span></b><br>
-                    <b>RAM disponible: <span id="free-ram">0 Go</span></b>
+                    <b>Detected total RAM: <span id="total-ram">0 Go</span></b><br>
+                    <b>Available RAM: <span id="free-ram">0 Go</span></b>
                 </div>
             </div>
         </div>
 
-        <div class="titre-tab">Chemin Java</div>
+        <div class="titre-tab">Java path</div>
         <div class="settings-elements-box">
             <div class="setting-text">
-                Le launcher peut utiliser Java embarque, ou un executable Java personnalise si votre instance en a besoin.
-                Chemin Java embarque: <span class="java-path-txt"></span>
+                The launcher can use the bundled Java, or a custom Java executable if your instance requires it.
+                Bundled Java path: <span class="java-path-txt"></span>
             </div>
             <div class="settings-elements content-evenly">
                 <input type="text" class="java-path-input-text" disabled>
                 <input type="file" class="java-path-input-file" accept="application/octet-stream" />
                 <div class="java-path-box">
-                    <div class="java-path-set java-path-btn">Changer</div>
-                    <div class="java-path-reset java-path-btn">Par defaut</div>
+                    <div class="java-path-set java-path-btn">Change</div>
+                    <div class="java-path-reset java-path-btn">Default</div>
                 </div>
             </div>
         </div>
     </div>
 
     <div id="resolution-tab" class="container-settings">
-        <div class="titre-tab">Resolution Minecraft</div>
+        <div class="titre-tab">Minecraft resolution</div>
         <div class="settings-elements-box">
             <div class="setting-text">
-                Definissez une resolution personnalisee. Valeur par defaut: 854 x 480. Une valeur comme 1280 x 720 offre un bon confort sur la plupart des ecrans.
+                Set a custom resolution. Default value: 854 x 480. A value such as 1280 x 720 provides a good experience on most screens.
             </div>
             <div class="settings-elements content-center">
                 <div class="input-size-element">
@@ -78,46 +78,46 @@
                     <div class="size-cross"></div>
                     <input type="number" class="height-size input-resolution">
                 </div>
-                <div class="size-reset size-btn">Par defaut</div>
+                <div class="size-reset size-btn">Default</div>
             </div>
         </div>
     </div>
 
     <div id="launcher-tab" class="container-settings content-scroll">
-        <div class="titre-tab">Telechargement</div>
+        <div class="titre-tab">Download</div>
         <div class="settings-elements-box">
             <div class="setting-text">
-                Nombre maximum de fichiers telecharges en parallele pendant les mises a jour. Une valeur trop elevee peut diminuer la stabilite selon votre connexion.
+                Maximum number of files downloaded in parallel during updates. A value too high can reduce stability depending on your connection.
             </div>
             <div class="settings-elements content-center">
                 <input type="number" class="max-files input-max-files">
-                <p>fichiers simultanes</p>
-                <div class="max-files-reset max-files-btn">Par defaut</div>
+                <p>simultaneous files</p>
+                <div class="max-files-reset max-files-btn">Default</div>
             </div>
         </div>
 
         <div class="titre-tab">Theme</div>
         <div class="settings-elements-box">
             <div class="setting-text">
-                Choisissez l'apparence du launcher: claire, sombre, ou automatique selon votre systeme.
+                Choose the launcher appearance: light, dark, or automatic depending on your system.
             </div>
             <div class="settings-elements content-center theme-box">
-                <div class="theme-btn theme-btn-clair">Clair</div>
-                <div class="theme-btn theme-btn-sombre">Sombre</div>
+                <div class="theme-btn theme-btn-clair">Light</div>
+                <div class="theme-btn theme-btn-sombre">Dark</div>
                 <div class="theme-btn theme-btn-auto">Auto</div>
             </div>
         </div>
 
-        <div class="titre-tab">Au lancement du jeu</div>
+        <div class="titre-tab">When the game starts</div>
         <div class="settings-elements-box">
             <div class="setting-text">
-                Choisissez le comportement du launcher quand Minecraft demarre.
+                Choose how the launcher behaves when Minecraft starts.
             </div>
 
             <div class="settings-elements content-evenly close-box">
-                <div class="close-launcher close-btn">Fermer le launcher</div>
-                <div class="close-none close-btn">Garder le launcher ouvert</div>
-                <div class="close-all close-btn">Fermer aussi le jeu</div>
+                <div class="close-launcher close-btn">Close the launcher</div>
+                <div class="close-none close-btn">Keep the launcher open</div>
+                <div class="close-all close-btn">Close the game too</div>
             </div>
         </div>
     </div>

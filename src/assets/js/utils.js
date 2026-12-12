@@ -37,9 +37,14 @@ async function setBackground(theme) {
 
 async function changePanel(id) {
     let panel = document.querySelector(`.${id}`);
+    if (!panel) return;
     let active = document.querySelector(`.active`)
     if (active) active.classList.toggle("active");
     panel.classList.add("active");
+    // Keep the left dock rail buttons in sync with the visible panel.
+    document.querySelectorAll('.rail-btn').forEach(btn => {
+        btn.classList.toggle('rail-active', btn.dataset.panel === id);
+    });
 }
 
 async function appdata() {
@@ -73,12 +78,38 @@ async function accountSelect(data) {
     if (activeAccount) activeAccount.classList.toggle('account-select');
     if (!account) return;
     account.classList.add('account-select');
-    if (data?.profile?.skins[0]?.base64) headplayer(data.profile.skins[0].base64);
+    if (data?.profile?.skins[0]?.base64) {
+        headplayer(data.profile.skins[0].base64);
+    } else {
+        // No skin available (e.g. offline account): show the player's initial
+        // in the rail chip and clear any previous skin image.
+        updateRailAccountHead(data);
+    }
 }
 
 async function headplayer(skinBase64) {
     let skin = await new skin2D().creatHeadTexture(skinBase64);
     document.querySelector(".player-head").style.backgroundImage = `url(${skin})`;
+    updateRailAccountHeadImage(skin);
+}
+
+// Dock rail account chip: image version (player skin head).
+function updateRailAccountHeadImage(skin) {
+    let head = document.querySelector('.rail-account-head');
+    if (!head) return;
+    head.style.backgroundImage = `url(${skin})`;
+    head.textContent = '';
+}
+
+// Dock rail account chip: initials fallback (no skin available).
+function updateRailAccountHead(data) {
+    let head = document.querySelector('.rail-account-head');
+    if (!head) return;
+    let name = data?.name ?? '';
+    head.style.backgroundImage = '';
+    head.textContent = name ? name.charAt(0).toUpperCase() : '?';
+    let chip = document.querySelector('.rail-account');
+    if (chip) chip.title = name ? `Account: ${name}` : 'Account';
 }
 
 async function setStatus(opt) {

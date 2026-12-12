@@ -1,7 +1,7 @@
 
 import { config, database, logger, changePanel, appdata, setStatus, pkg, popup } from '../utils.js'
 
-const { Launch } = require('minecraft-java-core')
+const { Launch, Status } = require('minecraft-java-core')
 const { shell, ipcRenderer } = require('electron')
 
 class Home {
@@ -9,10 +9,27 @@ class Home {
     async init(config) {
         this.config = config;
         this.db = new database();
+        this.lastInstancesList = [];
+        this.cardRefs = {};
+        this.isLaunching = false;
+        this._sessionStart = null;
+        this._lastSpeed = null;
+        this._lastEta = null;
+
         this.news()
         this.socialLick()
-        this.instancesSelect()
+        this.instancesDeck()
+
         document.querySelector('.settings-btn').addEventListener('click', e => changePanel('settings'))
+        document.querySelector('.play-btn').addEventListener('click', () => this.startGame())
+
+        // Instance deck selection (one listener on the deck container, cards
+        // are re-rendered without rebinding).
+        document.getElementById('instance-deck').addEventListener('click', e => this.onDeckClick(e))
+
+        // Auto-refresh the server statuses every minute (skipped while a game
+        // is launching/running).
+        this.statusTimer = setInterval(() => this.refreshStatuses(), 60000)
     }
 
     async news() {
@@ -45,11 +62,13 @@ class Home {
                     let date = this.getdate(News.publish_date)
                     let blockNews = document.createElement('div');
                     blockNews.classList.add('news-block');
+                    const escTitle = this.escapeHtml(News.title)
+                    const escAuthor = this.escapeHtml(News.author)
                     blockNews.innerHTML = `
                         <div class="news-header">
                             <img class="server-status-icon" src="assets/images/icon/icon.png">
                             <div class="header-text">
-                                <div class="title">${News.title}</div>
+                                <div class="title">${escTitle}</div>
                             </div>
                             <div class="date">
                                 <div class="day">${date.day}</div>
@@ -58,8 +77,8 @@ class Home {
                         </div>
                         <div class="news-content">
                             <div class="bbWrapper">
-                                <p>${News.content.replace(/\n/g, '</br>')}</p>
-                                <p class="news-author">Author - <span>${News.author}</span></p>
+                                <p>${News.content.replace(/\n/g, '<br>')}</p>
+                                <p class="news-author">Author - <span>${escAuthor}</span></p>
                             </div>
                         </div>`
                     newsElement.appendChild(blockNews);
@@ -94,10 +113,14 @@ class Home {
 
         socials.forEach(social => {
             social.addEventListener('click', e => {
-                shell.openExternal(e.target.dataset.url)
+                // currentTarget so clicks on the icon child still resolve the URL
+                let url = e.currentTarget.dataset.url
+                if (url) shell.openExternal(url)
             })
         });
     }
+
+    // ═══ Instance deck ═══════════════════════════════════════════
 
     isInstanceAccessible(instance, auth) {
         if (!instance) return false
@@ -110,7 +133,7 @@ class Home {
         return instancesList.find(instance => this.isInstanceAccessible(instance, auth)) || instancesList[0] || null
     }
 
-    async instancesSelect() {
+    async instancesDeck() {
         let configClient = await this.db.readData('configClient')
         let auth = await this.db.readData('accounts', configClient?.account_selected)
 
@@ -124,18 +147,12 @@ class Home {
             })
             return []
         })
+        this.lastInstancesList = instancesList
 
-        let instanceBTN = document.querySelector('.play-instance')
-        let instancePopup = document.querySelector('.instance-popup')
-        let instancesListPopup = document.querySelector('.instances-List')
-        let instanceCloseBTN = document.querySelector('.close-popup')
-
-        if (instancesList.length === 1) {
-            document.querySelector('.instance-select').style.display = 'none'
-            instanceBTN.style.paddingRight = '0'
-        }
+        let deck = document.getElementById('instance-deck')
 
         if (instancesList.length === 0) {
+            deck.innerHTML = '<div class="deck-error">No instances are available right now.</div>'
             new popup().openPopup({
                 title: 'Error',
                 content: 'No instances are currently available.',
@@ -146,10 +163,10 @@ class Home {
         }
 
         if (!configClient) {
-            configClient = { account_selected: null, instance_select: null }
+            configClient = { account_selected: null, instance_select: null, play_stats: {} }
             await this.db.createData('configClient', configClient)
-        }
-
+        }        // Restore the saved selection; fall back to the first accessible
+        // instance when it is missing or no longer whitelisted.
         let fallbackInstance = this.accessibleInstance(instancesList, auth)
         let currentSelected = instancesList.find(i => i.name == configClient.instance_select)
         let instanceSelect = currentSelected && this.isInstanceAccessible(currentSelected, auth) ? configClient.instance_select : null
@@ -157,65 +174,181 @@ class Home {
         if (!instanceSelect && fallbackInstance) {
             configClient.instance_select = fallbackInstance.name
             instanceSelect = fallbackInstance.name
-            setStatus(fallbackInstance.status)
             await this.db.updateData('configClient', configClient)
         }
 
+        deck.innerHTML = ''
+        this.cardRefs = {}
+
         for (let instance of instancesList) {
-            if (this.isInstanceAccessible(instance, auth)) {
-                console.log(`Initializing instance ${instance.name}...`)
+            let accessible = this.isInstanceAccessible(instance, auth)
+            let card = document.createElement('div')
+            card.className = `instance-card${instance.name == instanceSelect ? ' card-active' : ''}${accessible ? '' : ' card-locked'}`
+            card.dataset.id = instance.name
+
+            let escName = this.escapeHtml(instance.name)
+            let mcVersion = this.escapeHtml(instance.loader?.minecraft_version || '—')
+            let loaderRaw = instance.loader?.loader_type && instance.loader.loader_type != 'none' ? String(instance.loader.loader_type) : 'vanilla'
+            let loaderType = loaderRaw.charAt(0).toUpperCase() + loaderRaw.slice(1)
+            let lockBadge = accessible ? '' : `
+                <div class="card-lock" title="Whitelist only">
+                    <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+                </div>`
+
+            card.innerHTML = `
+                <div class="card-top">
+                    <div class="card-name" title="${escName}">${escName}</div>${lockBadge}
+                </div>
+                <div class="card-badges">
+                    <span class="card-badge card-badge-version">${mcVersion}</span>
+                    <span class="card-badge card-badge-loader">${loaderType}</span>
+                </div>
+                <div class="card-foot">
+                    <span class="card-status-dot offline"></span>
+                    <span class="card-players">—</span>
+                    <span class="card-last-played"></span>
+                </div>`
+
+            deck.appendChild(card)
+
+            this.cardRefs[instance.name] = {
+                dot: card.querySelector('.card-status-dot'),
+                players: card.querySelector('.card-players'),
+                last: card.querySelector('.card-last-played')
             }
-            if (instance.name == instanceSelect) setStatus(instance.status)
         }
 
-        instancePopup.addEventListener('click', async e => {
+        // Big status card + per-card statuses + last-played footers.
+        let selected = instancesList.find(i => i.name == instanceSelect)
+        if (selected) setStatus(selected.status)
+        this.refreshCardStatus(instancesList, instanceSelect)
+        for (let name of Object.keys(this.cardRefs)) this.updateCardLastPlayed(name)
+
+        // Play bar labels.
+        document.querySelector('.play-bar-instance-name').textContent = instanceSelect || 'Select an instance'
+    }
+
+    async onDeckClick(e) {
+        if (this.isLaunching) return
+        let card = e.target.closest('.instance-card')
+        if (!card) return
+        let name = card.dataset.id
+        if (!name) return
+
+        let targetInstance = (this.lastInstancesList || []).find(i => i.name == name)
+        if (!targetInstance) return
+
+        let configClient = await this.db.readData('configClient')
+        if (!configClient) return
+        if (configClient.instance_select == name) return // already selected
+
+        // Re-check whitelist access at selection time (the list may have
+        // changed since the deck was rendered).
+        let auth = await this.db.readData('accounts', configClient.account_selected)
+        if (!this.isInstanceAccessible(targetInstance, auth)) {
+            new popup().openPopup({
+                title: 'Access denied',
+                content: `You are not whitelisted on ${this.escapeHtml(name)}.`,
+                color: 'red',
+                options: true
+            })
+            return
+        }
+
+        configClient.instance_select = name
+        await this.db.updateData('configClient', configClient)
+
+        document.querySelectorAll('.instance-card.card-active').forEach(el => el.classList.remove('card-active'))
+        card.classList.add('card-active')
+
+        document.querySelector('.play-bar-instance-name').textContent = name
+        this.setSubtitle('Ready to play')
+        await setStatus(targetInstance.status)
+    }
+
+    // ═══ Statuses ════════════════════════════════════════════════
+
+    async refreshStatuses() {
+        if (this.isLaunching) return
+        try {
             let configClient = await this.db.readData('configClient')
             if (!configClient) return
 
-            if (e.target.classList.contains('instance-elements')) {
-                let newInstanceSelect = e.target.id
-                let activeInstanceSelect = document.querySelector('.active-instance')
+            // Quietly refresh the cached list so the deck stays in sync with
+            // the server; keep the old one when the server is unreachable.
+            let instancesList = await config.getInstanceList().catch(() => this.lastInstancesList || [])
+            if (instancesList.length) this.lastInstancesList = instancesList
 
-                if (activeInstanceSelect) activeInstanceSelect.classList.toggle('active-instance')
-                e.target.classList.add('active-instance')
+            await this.refreshCardStatus(instancesList, configClient.instance_select)
 
-                configClient.instance_select = newInstanceSelect
-                await this.db.updateData('configClient', configClient)
-                instanceSelect = newInstanceSelect
-                instancePopup.style.display = 'none'
-                let options = instancesList.find(i => i.name == newInstanceSelect)
-                if (options) await setStatus(options.status)
-            }
-        })
-
-        instanceBTN.addEventListener('click', async e => {
-            let configClient = await this.db.readData('configClient')
-            let instanceSelect = configClient?.instance_select
-            let auth = await this.db.readData('accounts', configClient?.account_selected)
-
-            if (e.target.classList.contains('instance-select')) {
-                instancesListPopup.innerHTML = ''
-                for (let instance of instancesList) {
-                    if (!this.isInstanceAccessible(instance, auth)) continue
-                    instancesListPopup.innerHTML += `<div id="${instance.name}" class="instance-elements${instance.name == instanceSelect ? ' active-instance' : ''}">${instance.name}</div>`
-                }
-
-                instancePopup.style.display = 'flex'
-            }
-
-            if (!e.target.classList.contains('instance-select')) this.startGame()
-        })
-
-        instanceCloseBTN.addEventListener('click', () => instancePopup.style.display = 'none')
+            for (let name of Object.keys(this.cardRefs)) this.updateCardLastPlayed(name)
+        } catch (err) {
+            console.error(err)
+        }
     }
 
+    async refreshCardStatus(instancesList, selectedName) {
+        let jobs = []
+        for (let instance of instancesList) {
+            let refs = this.cardRefs[instance.name]
+            if (refs) jobs.push(this.updateCardStatus(instance, refs, selectedName))
+        }
+        await Promise.allSettled(jobs)
+    }
+
+    async updateCardStatus(instance, refs, selectedName) {
+        let status = instance.status
+        if (!status || !status.ip) {
+            refs.dot.classList.remove('online')
+            refs.dot.classList.add('offline')
+            refs.players.textContent = '—'
+            if (instance.name == selectedName) await setStatus(status)
+            return
+        }
+
+        let res = await new Status(status.ip, status.port).getStatus().catch(() => null)
+        let online = Boolean(res && !res.error)
+        refs.dot.classList.toggle('online', online)
+        refs.dot.classList.toggle('offline', !online)
+
+        if (online) {
+            let count = res.playersConnect ? String(res.playersConnect) : '0'
+            if (res.playersMax) count = `${res.playersConnect ?? 0}/${res.playersMax}`
+            refs.players.textContent = count
+        } else {
+            refs.players.textContent = '—'
+        }
+
+        if (instance.name == selectedName) await setStatus(status)
+    }
+
+    // ═══ Launch flow ═════════════════════════════════════════════
+
     async startGame() {
+        if (this.isLaunching) return; // already starting/running
+        this.isLaunching = true;
+        return this.launchGame().catch(err => {
+            console.error(err)
+            new popup().openPopup({
+                title: 'Error',
+                content: `Unable to start the game: ${err?.message ?? err}`,
+                color: 'red',
+                options: true
+            })
+            this.finishLaunchUI()
+        })
+    }
+
+    async launchGame() {
         let launch = new Launch()
         let configClient = await this.db.readData('configClient')
+        // Prefer a fresh list; fall back to the cached one when the server is
+        // unreachable so a network blip doesn't block launching.
         let instance = await config.getInstanceList().catch(err => {
             console.error(err)
-            return []
+            return this.lastInstancesList || []
         })
+        if (instance.length) this.lastInstancesList = instance;
         let authenticator = configClient ? await this.db.readData('accounts', configClient.account_selected) : undefined
         let options = configClient ? instance.find(i => i.name == configClient.instance_select) : undefined
 
@@ -230,13 +363,15 @@ class Home {
                 instance_select: null,
                 java_config: { java_path: null, java_memory: { min: 2, max: 4 } },
                 game_config: { screen_size: { width: 854, height: 480 } },
-                launcher_config: { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true }
+                launcher_config: { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true },
+                play_stats: {}
             }
             await this.db.createData('configClient', configClient)
         } else {
             configClient.java_config = configClient.java_config || { java_path: null, java_memory: { min: 2, max: 4 } }
             configClient.game_config = configClient.game_config || { screen_size: { width: 854, height: 480 } }
             configClient.launcher_config = configClient.launcher_config || { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true }
+            configClient.play_stats = configClient.play_stats || {}
         }
 
         if (!options) {
@@ -246,6 +381,7 @@ class Home {
                 color: 'red',
                 options: true
             })
+            this.finishLaunchUI()
             return
         }
 
@@ -256,8 +392,14 @@ class Home {
                 color: 'red',
                 options: true
             })
+            this.finishLaunchUI()
             return
         }
+
+        // Extra JVM arguments set by the player in the settings panel, split
+        // on whitespace and appended after the ones provided by the server.
+        let extraArgs = String(configClient.java_config.extra_jvm_args || '')
+            .trim().split(/\s+/).filter(Boolean)
 
         let opt = {
             url: options.url,
@@ -284,12 +426,16 @@ class Home {
                 path: configClient.java_config.java_path,
             },
 
-            JVM_ARGS:  options.jvm_args ? options.jvm_args : [],
-            GAME_ARGS: options.game_args ? options.game_args : [],
+            JVM_ARGS: [
+                ...(Array.isArray(options.jvm_args) ? options.jvm_args : []),
+                ...extraArgs
+            ],
+            GAME_ARGS: Array.isArray(options.game_args) ? options.game_args : [],
 
             screen: {
                 width: configClient.game_config.screen_size.width,
-                height: configClient.game_config.screen_size.height
+                height: configClient.game_config.screen_size.height,
+                fullscreen: Boolean(configClient.game_config.screen_size.fullscreen)
             },
 
             memory: {
@@ -298,11 +444,16 @@ class Home {
             }
         }
 
+        this._sessionStart = null
+        this._lastSpeed = null
+        this._lastEta = null
+
         launch.Launch(opt);
 
         playInstanceBTN.style.display = "none"
         infoStartingBOX.style.display = "block"
         progressBar.style.display = "";
+        this.setSubtitle('Preparing...')
         ipcRenderer.send('main-window-progress-load')
 
         launch.on('extract', extract => {
@@ -315,6 +466,7 @@ class Home {
             ipcRenderer.send('main-window-progress', { progress, size })
             progressBar.value = progress;
             progressBar.max = size;
+            this.updateProgressSubtitle()
         });
 
         launch.on('check', (progress, size) => {
@@ -322,17 +474,17 @@ class Home {
             ipcRenderer.send('main-window-progress', { progress, size })
             progressBar.value = progress;
             progressBar.max = size;
+            this.updateProgressSubtitle()
         });
 
         launch.on('estimated', (time) => {
-            let hours = Math.floor(time / 3600);
-            let minutes = Math.floor((time - hours * 3600) / 60);
-            let seconds = Math.floor(time - hours * 3600 - minutes * 60);
-            console.log(`${hours}h ${minutes}m ${seconds}s`);
+            this._lastEta = time
+            this.updateProgressSubtitle()
         })
 
         launch.on('speed', (speed) => {
-            console.log(`${(speed / 1067008).toFixed(2)} Mb/s`)
+            this._lastSpeed = speed
+            this.updateProgressSubtitle()
         })
 
         launch.on('patch', patch => {
@@ -349,6 +501,14 @@ class Home {
             new logger('Minecraft', '#36b030');
             ipcRenderer.send('main-window-progress-load')
             infoStarting.innerHTML = `Starting...`
+            this.setSubtitle('Game running')
+
+            // First game output = the game is actually running: start the
+            // playtime session for this instance.
+            if (!this._sessionStart) {
+                this._sessionStart = Date.now()
+                this.recordLaunchStart(configClient, options.name)
+            }
             console.log(e);
         })
 
@@ -356,11 +516,11 @@ class Home {
             if (configClient.launcher_config.closeLauncher == 'close-launcher') {
                 ipcRenderer.send("main-window-show")
             };
-            ipcRenderer.send('main-window-progress-reset')
-            infoStartingBOX.style.display = "none"
-            playInstanceBTN.style.display = "flex"
-            infoStarting.innerHTML = `Verifying`
-            new logger(pkg.name, '#7289da');
+            if (this._sessionStart) {
+                this.recordSessionEnd(configClient, options.name, Date.now() - this._sessionStart)
+                this._sessionStart = null
+            }
+            this.finishLaunchUI()
             console.log('Close');
         });
 
@@ -369,7 +529,7 @@ class Home {
 
             popupError.openPopup({
                 title: 'Error',
-                content: err.error,
+                content: err?.error ?? err?.message ?? String(err),
                 color: 'red',
                 options: true
             })
@@ -377,13 +537,123 @@ class Home {
             if (configClient.launcher_config.closeLauncher == 'close-launcher') {
                 ipcRenderer.send("main-window-show")
             };
-            ipcRenderer.send('main-window-progress-reset')
-            infoStartingBOX.style.display = "none"
-            playInstanceBTN.style.display = "flex"
-            infoStarting.innerHTML = `Verifying`
-            new logger(pkg.name, '#7289da');
+            if (this._sessionStart) {
+                this.recordSessionEnd(configClient, options.name, Date.now() - this._sessionStart)
+                this._sessionStart = null
+            }
+            this.finishLaunchUI()
             console.log(err);
         });
+    }
+
+    // Restores the home panel UI and re-enables the play button, whether the
+    // launch failed, was refused, or the game was closed.
+    finishLaunchUI() {
+        this.isLaunching = false;
+        this._sessionStart = null;
+        this._lastSpeed = null;
+        this._lastEta = null;
+        ipcRenderer.send('main-window-progress-reset')
+        document.querySelector('.info-starting-game').style.display = "none"
+        document.querySelector('.play-instance').style.display = "flex"
+        document.querySelector('.info-starting-game-text').innerHTML = `Verifying`
+        this.setSubtitle('Ready to play')
+        let progressBar = document.querySelector('.progress-bar')
+        if (progressBar) progressBar.style.display = "";
+        new logger(pkg.name, '#7289da');
+    }
+
+    // ═══ Playtime tracking ═══════════════════════════════════════
+
+    async recordLaunchStart(configClient, instanceName) {
+        try {
+            configClient.play_stats = configClient.play_stats || {}
+            let stats = configClient.play_stats[instanceName] || { last_played: 0, seconds: 0, launches: 0 }
+            stats.launches = (stats.launches || 0) + 1
+            stats.last_played = Date.now()
+            configClient.play_stats[instanceName] = stats
+            await this.db.updateData('configClient', configClient)
+        } catch (err) {
+            console.error(err)
+        }
+    }
+
+    async recordSessionEnd(configClient, instanceName, elapsedMs) {
+        try {
+            let seconds = Math.max(0, Math.round(elapsedMs / 1000))
+            configClient.play_stats = configClient.play_stats || {}
+            let stats = configClient.play_stats[instanceName] || { last_played: 0, seconds: 0, launches: 0 }
+            stats.seconds = (stats.seconds || 0) + seconds
+            stats.last_played = Date.now()
+            configClient.play_stats[instanceName] = stats
+            await this.db.updateData('configClient', configClient)
+            this.updateCardLastPlayed(instanceName)
+        } catch (err) {
+            console.error(err)
+        }
+    }
+
+    async updateCardLastPlayed(instanceName) {
+        try {
+            let refs = this.cardRefs[instanceName]
+            if (!refs) return
+            let configClient = await this.db.readData('configClient')
+            let stats = configClient?.play_stats?.[instanceName]
+            if (!stats || !stats.last_played) {
+                refs.last.textContent = 'Never played'
+                return
+            }
+            let total = stats.seconds ? ` · ${this.formatDuration(stats.seconds)} total` : ''
+            refs.last.textContent = `Last played ${this.formatRelative(stats.last_played)}${total}`
+        } catch (err) {
+            console.error(err)
+        }
+    }
+
+    // ═══ Formatting helpers ══════════════════════════════════════
+
+    setSubtitle(text) {
+        let el = document.querySelector('.play-bar-subtitle')
+        if (el) el.textContent = text
+    }
+
+    updateProgressSubtitle() {
+        let parts = []
+        if (Number.isFinite(this._lastSpeed) && this._lastSpeed > 0) {
+            parts.push(`${(this._lastSpeed / 1048576).toFixed(1)} MB/s`)
+        }
+        let eta = this.formatEta(this._lastEta)
+        if (eta) parts.push(`ETA ${eta}`)
+        if (parts.length) this.setSubtitle(parts.join(' · '))
+    }
+
+    formatEta(seconds) {
+        if (!Number.isFinite(seconds) || seconds <= 0) return null
+        let hours = Math.floor(seconds / 3600)
+        let minutes = Math.floor((seconds - hours * 3600) / 60)
+        let rest = Math.floor(seconds - hours * 3600 - minutes * 60)
+        if (hours > 0) return `${hours}h ${minutes}m`
+        if (minutes > 0) return `${minutes}m ${rest}s`
+        return `${rest}s`
+    }
+
+    formatRelative(timestamp) {
+        let diff = Date.now() - timestamp
+        let minutes = Math.floor(diff / 60000)
+        if (minutes < 1) return 'just now'
+        if (minutes < 60) return `${minutes}m ago`
+        let hours = Math.floor(minutes / 60)
+        if (hours < 24) return `${hours}h ago`
+        let days = Math.floor(hours / 24)
+        if (days < 30) return `${days}d ago`
+        return new Date(timestamp).toLocaleDateString()
+    }
+
+    formatDuration(seconds) {
+        let hours = Math.floor(seconds / 3600)
+        let minutes = Math.round((seconds - hours * 3600) / 60)
+        if (hours > 0) return minutes ? `${hours}h ${minutes}m` : `${hours}h`
+        return `${minutes}m`
     }
 
     getdate(e) {
@@ -393,6 +663,15 @@ class Home {
         let day = date.getDate()
         let allMonth = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
         return { year: year, month: allMonth[month - 1], day: day }
+    }
+
+    escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
     }
 }
 export default Home;

@@ -224,11 +224,16 @@ if (!function_exists('raph_launcher_config_file')) {
             }
 
             if (array_key_exists('ip', $raw['status'])) {
-                $ip = raph_launcher_clean_text((string) $raw['status']['ip'], 255, 'status.ip');
-                if (preg_match('/^[A-Za-z0-9._:-]+$/', $ip) !== 1) {
-                    throw new InvalidArgumentException('Invalid status.ip');
+                $ip = trim((string) $raw['status']['ip']);
+                // Empty IP is allowed: it simply means "no status server configured"
+                // and falls back to the default payload. This keeps freshly created
+                // instance folders (no legacy entry yet) from breaking the endpoint.
+                if ($ip !== '') {
+                    if (preg_match('/^[A-Za-z0-9._:-]+$/', $ip) !== 1) {
+                        throw new InvalidArgumentException('Invalid status.ip');
+                    }
+                    $status['ip'] = $ip;
                 }
-                $status['ip'] = $ip;
             }
 
             if (array_key_exists('port', $raw['status'])) {
@@ -466,9 +471,33 @@ if (!function_exists('raph_launcher_config_file')) {
         $legacyFile = raph_launcher_legacy_file();
 
         if (file_exists($legacyFile)) {
+            // Seed every key referenced by the legacy file before including it.
+            // The legacy file merges onto $instance[<Name>]; a key without a
+            // matching folder would otherwise trigger a fatal array_merge()
+            // TypeError and take the whole instances endpoint down.
+            $contents = (string) @file_get_contents($legacyFile);
+            if ($contents !== '') {
+                $matches = [];
+                if (preg_match_all('/\$instance\[\s*([\'"])(.*?)\1\s*\]/', $contents, $matches, PREG_SET_ORDER) > 0) {
+                    foreach ($matches as $match) {
+                        $legacyName = stripslashes((string) $match[2]);
+                        if ($legacyName === '') {
+                            continue;
+                        }
+                        if (!array_key_exists($legacyName, $instance) || !is_array($instance[$legacyName])) {
+                            $instance[$legacyName] = ['name' => $legacyName];
+                        }
+                    }
+                }
+            }
+
             $previousErrorLevel = error_reporting();
             error_reporting($previousErrorLevel & ~E_WARNING & ~E_NOTICE);
-            include $legacyFile;
+            try {
+                include $legacyFile;
+            } catch (Throwable $legacyException) {
+                // A broken legacy file must never take the instances endpoint down.
+            }
             error_reporting($previousErrorLevel);
         }
 
@@ -572,6 +601,12 @@ if (!function_exists('raph_launcher_config_file')) {
         $legacyMap = raph_launcher_load_legacy_custom_map($instanceNames);
         if (!array_key_exists($oldName, $legacyMap)) {
             return;
+        }
+
+        // Never silently destroy an existing destination entry: callers must
+        // resolve the collision (e.g. 409) before renaming.
+        if (array_key_exists($newName, $legacyMap)) {
+            throw new RuntimeException('Launcher configuration already has an entry named: ' . $newName);
         }
 
         $payload = is_array($legacyMap[$oldName]) ? $legacyMap[$oldName] : [];

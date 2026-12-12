@@ -196,7 +196,8 @@ class Login {
                 instance_select: null,
                 java_config: { java_path: null, java_memory: { min: 2, max: 4 } },
                 game_config: { screen_size: { width: 854, height: 480 } },
-                launcher_config: { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true }
+                launcher_config: { download_multi: 5, theme: 'auto', closeLauncher: 'close-launcher', intelEnabledMac: true },
+                play_stats: {}
             }
             await this.db.createData('configClient', configClient)
         }
@@ -211,7 +212,7 @@ class Login {
 
         for (let instance of instancesList) {
             if (instance.whitelistActive) {
-                let whitelist = instance.whitelist.find(whitelist => whitelist == account.name)
+                let whitelist = (instance.whitelist || []).find(whitelist => whitelist == account.name)
                 if (whitelist !== account.name && instance.name == instanceSelect) {
                     let newInstanceSelect = instancesList.find(i => i.whitelistActive == false)
                     if (newInstanceSelect) {

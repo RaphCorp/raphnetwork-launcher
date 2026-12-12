@@ -1,41 +1,53 @@
 <div class="container">
-    <div class="status-server">
-        <img class="server-status-icon" src="assets/images/icon/icon.png">
-        <div class="server-status-infos">
-            <div class="server-status-name">Minecraft</div>
-            <div class="server-status-text">Operational - 0 ms</div>
-        </div>
-        <div class="status-player-count" title="Online players">
-            <div class="player-label">Players</div>
-            <div class="player-count">0</div>
-        </div>
+    <div class="deck-row">
+        <div class="titre-tab-new">Instances</div>
+        <div class="instance-deck content-scroll" id="instance-deck"></div>
     </div>
 
-    <div class="home-bottom">
+    <div class="home-mid">
         <div class="new-tab">
             <div class="titre-tab-new">Server news</div>
             <div class="news-list content-scroll"></div>
         </div>
 
-        <div class="social-tab">
-            <div class="social-title">Community</div>
-            <div class="social-list content-scroll">
-                <div data-url="http://discord.raphnetwork.raphhosting.com" class="social-block" title="Discord">
-                    <div class="icon-discord icon-social"></div>
+        <div class="side-col">
+            <div class="status-server">
+                <img class="server-status-icon" src="assets/images/icon/icon.png">
+                <div class="server-status-infos">
+                    <div class="server-status-name">Minecraft</div>
+                    <div class="server-status-text">Operational - 0 ms</div>
+                </div>
+                <div class="status-player-count" title="Online players">
+                    <div class="player-label">Players</div>
+                    <div class="player-count">0</div>
+                </div>
+            </div>
+
+            <div class="social-tab">
+                <div class="social-title">Community</div>
+                <div class="social-list content-scroll">
+                    <div data-url="http://discord.raphnetwork.raphhosting.com" class="social-block" title="Discord">
+                        <div class="icon-discord icon-social"></div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="sidebar">
-        <div class="player-options">
-            <div class="player-head"></div>
+    <div class="play-bar">
+        <div class="play-bar-left">
+            <div class="player-options">
+                <div class="player-head"></div>
+            </div>
+            <div class="play-bar-info">
+                <div class="play-bar-instance-name">Select an instance</div>
+                <div class="play-bar-subtitle">Ready to play</div>
+            </div>
         </div>
 
         <div class="play-elements">
             <div class="play-instance">
                 <button class="play-btn">Play</button>
-                <div class="instance-select icon-arrow"></div>
             </div>
             <div class="info-starting-game">
                 <div class="info-starting-game-text">Connecting...</div>
@@ -43,14 +55,20 @@
             </div>
         </div>
 
-        <div class="settings-btn icon-settings" title="Settings"></div>
-    </div>
-
-    <div class="instance-popup">
-        <div class="instances-tab">
-            <div class="close-popup icon-close"></div>
-            <p>Choose your instance</p>
-            <div class="instances-List"></div>
+        <div class="play-bar-right">
+            <div class="settings-btn" title="Settings">
+                <svg viewBox="0 0 24 24">
+                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12" y2="3"></line>
+                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                    <line x1="20" y1="12" x2="20" y2="3"></line>
+                    <line x1="1" y1="14" x2="7" y2="14"></line>
+                    <line x1="9" y1="8" x2="15" y2="8"></line>
+                    <line x1="17" y1="16" x2="23" y2="16"></line>
+                </svg>
+            </div>
         </div>
     </div>
 </div>

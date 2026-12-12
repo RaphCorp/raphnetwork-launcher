@@ -51,6 +51,25 @@ if ($instance_param === 'null') {
     }
 
     if (is_file(__DIR__ . '/php/instances.php')) {
+        // Seed every key referenced by the legacy file before including it:
+        // the legacy file merges onto $instance[<Name>] and a stale key
+        // without a folder would otherwise trigger a fatal TypeError.
+        $legacyContents = (string) @file_get_contents(__DIR__ . '/php/instances.php');
+        if ($legacyContents !== '') {
+            $legacyMatches = [];
+            if (preg_match_all('/\$instance\[\s*([\'"])(.*?)\1\s*\]/', $legacyContents, $legacyMatches, PREG_SET_ORDER) > 0) {
+                foreach ($legacyMatches as $legacyMatch) {
+                    $legacyName = stripslashes((string) $legacyMatch[2]);
+                    if ($legacyName === '') {
+                        continue;
+                    }
+                    if (!array_key_exists($legacyName, $instance) || !is_array($instance[$legacyName])) {
+                        $instance[$legacyName] = array("name" => $legacyName);
+                    }
+                }
+            }
+        }
+
         include 'php/instances.php';
     }
 

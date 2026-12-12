@@ -1,43 +1,105 @@
+/* ==========================================================================
+   Theme tokens
+   One accent, flat surfaces, short transitions. Every variable name that
+   existed before is kept so JS / older rules keep working.
+   ========================================================================== */
+
 .global {
-    --element-color: #7eaac4;
-    --element-color-strong: #5f869f;
-    --element-color-soft: #9ebfd3;
-    --danger-color: #ff6d6d;
-    --warning-color: #ffbb54;
-    --success-color: #78be8a;
-    --transition: all 0.24s ease;
-    --transition-slow: all 0.4s ease;
-    --radius-sm: 10px;
-    --radius-md: 14px;
-    --radius-lg: 20px;
-    --dark-color: #121a21;
-    --light-color: #f1f5f8;
+    /* accent (overridden by body[data-accent]) */
+    --accent-a: #4fa3e0;
+    --accent-b: #3b7fc0;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(79, 163, 224, 0.14);
+    --accent-gradient: var(--accent-a);
+    --glow: none;
+
+    /* legacy aliases */
+    --element-color: var(--accent-a);
+    --element-color-strong: var(--accent-b);
+    --element-color-soft: var(--accent-a);
+
+    /* status */
+    --danger-color: #e5534b;
+    --warning-color: #d9a441;
+    --success-color: #57ab5a;
+
+    /* shape */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+
+    /* motion: short and decisive */
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --dur-fast: 90ms;
+    --dur: 140ms;
+    --dur-slow: 220ms;
+    --transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+    --transition-slow: opacity var(--dur-slow) var(--ease);
+
+    --dark-color: #111317;
+    --light-color: #f4f3f0;
 }
 
 .dark {
-    --color: #eef3f7;
-    --text-muted: #a8b4bf;
-    --background: #0f1419;
-    --background-element: #1a242d;
-    --background-transparent: rgba(15, 22, 29, 0.82);
-    --surface-soft: rgba(32, 44, 54, 0.9);
-    --surface-strong: rgba(23, 32, 40, 0.95);
-    --outline: rgba(128, 151, 168, 0.3);
-    --outline-strong: rgba(128, 151, 168, 0.52);
-    --shadow: rgba(1, 4, 8, 0.55);
-    --svg-color: brightness(0) saturate(100%) invert(100%) sepia(55%) saturate(23%) hue-rotate(236deg) brightness(108%) contrast(92%);
+    --color: #e6e6e3;
+    --text-muted: #8d9096;
+    --text-faint: #62656b;
+    --background: #111317;
+    --background-element: #1a1c21;
+    --background-transparent: rgba(17, 19, 23, 0.94);
+    --surface-soft: rgba(26, 28, 33, 0.92);
+    --surface-strong: rgba(22, 24, 28, 0.96);
+    --surface-raised: #202329;
+    --field: rgba(0, 0, 0, 0.28);
+    --hover: rgba(255, 255, 255, 0.05);
+    --press: rgba(255, 255, 255, 0.08);
+    --outline: rgba(255, 255, 255, 0.08);
+    --outline-strong: rgba(255, 255, 255, 0.16);
+    --shadow: rgba(0, 0, 0, 0.45);
+    --svg-color: brightness(0) saturate(100%) invert(92%) sepia(4%) saturate(120%) hue-rotate(10deg) brightness(98%) contrast(90%);
 }
 
 .light {
-    --color: #1e2a35;
-    --text-muted: #506170;
-    --background: #edf2f7;
-    --background-element: #d9e3ec;
-    --background-transparent: rgba(237, 242, 247, 0.86);
-    --surface-soft: rgba(221, 230, 239, 0.92);
-    --surface-strong: rgba(208, 220, 231, 0.95);
-    --outline: rgba(90, 112, 132, 0.24);
-    --outline-strong: rgba(90, 112, 132, 0.42);
-    --shadow: rgba(109, 126, 141, 0.24);
-    --svg-color: brightness(0) saturate(100%) invert(0%) sepia(5%) saturate(1719%) hue-rotate(357deg) brightness(94%) contrast(84%);
+    --color: #1d1f23;
+    --text-muted: #61646b;
+    --text-faint: #8f9298;
+    --background: #f4f3f0;
+    --background-element: #e9e7e2;
+    --background-transparent: rgba(244, 243, 240, 0.95);
+    --surface-soft: rgba(250, 249, 247, 0.93);
+    --surface-strong: rgba(252, 251, 249, 0.97);
+    --surface-raised: #ffffff;
+    --field: rgba(0, 0, 0, 0.04);
+    --hover: rgba(0, 0, 0, 0.045);
+    --press: rgba(0, 0, 0, 0.08);
+    --outline: rgba(0, 0, 0, 0.09);
+    --outline-strong: rgba(0, 0, 0, 0.18);
+    --shadow: rgba(40, 36, 30, 0.16);
+    --svg-color: brightness(0) saturate(100%) invert(10%) sepia(6%) saturate(400%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+
+/* Accent presets — body[data-accent] (set from launcher.js / settings.js) */
+
+body[data-accent="cyan"] {
+    --accent-a: #4fa3e0;
+    --accent-b: #3b7fc0;
+    --accent-soft: rgba(79, 163, 224, 0.14);
+}
+
+body[data-accent="violet"] {
+    --accent-a: #9a7ae0;
+    --accent-b: #7a5cc4;
+    --accent-soft: rgba(154, 122, 224, 0.15);
+}
+
+body[data-accent="emerald"] {
+    --accent-a: #3fa57a;
+    --accent-b: #2f8763;
+    --accent-soft: rgba(63, 165, 122, 0.15);
+}
+
+body[data-accent="sunset"] {
+    --accent-a: #e07a4f;
+    --accent-b: #c4613b;
+    --accent-soft: rgba(224, 122, 79, 0.15);
 }

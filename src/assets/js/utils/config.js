@@ -5,6 +5,10 @@ const nodeFetch = require("node-fetch");
 const convert = require('xml-js');
 let url = pkg.user ? `${pkg.url}/${pkg.user}` : pkg.url
 
+// Normalize the base URL: strip a trailing slash so joined paths never
+// produce a double slash (e.g. ".../launcher//config").
+url = url.replace(/\/+$/, '');
+
 let config = `${url}/config`;
 let articles = `${url}/articles`;
 

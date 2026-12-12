@@ -22,9 +22,11 @@ class Launcher {
         this.initFrame();
         this.config = await config.GetConfig().then(res => res).catch(err => err);
         if (await this.config.error) return this.errorConnect()
+        if (this.showMaintenance(this.config)) return; // maintenance mode: stay on the overlay
         this.db = new database();
         await this.initConfigClient();
         this.createPanels(Login, Home, Settings);
+        this.initRail();
         this.startLauncher();
     }
 
@@ -67,12 +69,9 @@ class Launcher {
             ipcRenderer.send('main-window-minimize');
         });
 
-        let maximized = false;
         let maximize = document.querySelector(`.${platform} .frame #maximize`);
         maximize.addEventListener('click', () => {
-            if (maximized) ipcRenderer.send('main-window-maximize')
-            else ipcRenderer.send('main-window-maximize');
-            maximized = !maximized
+            ipcRenderer.send('main-window-maximize');
             maximize.classList.toggle('icon-maximize')
             maximize.classList.toggle('icon-restore-down')
         });
@@ -80,6 +79,17 @@ class Launcher {
         document.querySelector(`.${platform} .frame #close`).addEventListener('click', () => {
             ipcRenderer.send('main-window-close');
         })
+    }
+
+    showMaintenance(config) {
+        if (!config || !config.maintenance) return false;
+        const overlay = document.getElementById('maintenance-overlay');
+        if (overlay) {
+            const message = overlay.querySelector('.maintenance-message');
+            if (message) message.innerHTML = config.maintenance_message || 'Please try again later.';
+            overlay.classList.add('visible');
+        }
+        return true;
     }
 
     async initConfigClient() {
@@ -108,8 +118,54 @@ class Launcher {
                     theme: 'auto',
                     closeLauncher: 'close-launcher',
                     intelEnabledMac: true
-                }
+                },
+                play_stats: {}
             })
+            configClient = await this.db.readData('configClient')
+        }
+
+        // Apply the saved accent color (dock rail, buttons, highlights).
+        this.applyAccent(configClient?.launcher_config?.accent)
+    }
+
+    applyAccent(accent) {
+        document.body.dataset.accent = accent || 'cyan';
+    }
+
+    // Wires the left dock rail buttons + the account chip and restores the
+    // account chip state (initials fallback; skins are applied by
+    // accountSelect/headplayer in utils.js).
+    initRail() {
+        document.querySelectorAll('.rail-btn').forEach(btn => {
+            btn.addEventListener('click', () => changePanel(btn.dataset.panel));
+        });
+
+        let railAccount = document.querySelector('.rail-account');
+        if (railAccount) {
+            railAccount.addEventListener('click', () => changePanel('settings'));
+        }
+
+        this.updateRailAccount();
+    }
+
+    async updateRailAccount() {
+        try {
+            let configClient = await this.db.readData('configClient')
+            let account = configClient?.account_selected
+                ? await this.db.readData('accounts', configClient.account_selected)
+                : null;
+            let head = document.querySelector('.rail-account-head');
+            if (!head) return;
+            let hasSkin = Boolean(account?.profile?.skins?.[0]?.base64);
+            if (!hasSkin) {
+                let name = account?.name ?? '';
+                head.style.backgroundImage = '';
+                head.textContent = name ? name.charAt(0).toUpperCase() : '?';
+                let chip = document.querySelector('.rail-account');
+                if (chip) chip.title = name ? `Account: ${name}` : 'Account';
+            }
+        } catch (err) {
+            console.error(err);
         }
     }
 

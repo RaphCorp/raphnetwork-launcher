@@ -1,210 +1,157 @@
+/* ==========================================================================
+   Login panel
+   Brand + card stacked in a centered column (no absolute positioning, so
+   they can never overlap on small windows).
+   ========================================================================== */
+
 .login .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    height: 100%;
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.login-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+}
+
+.login-brand-logo {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 100%;
-    padding: 24px;
+}
+
+.login-brand-logo img {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+}
+
+.login-brand-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color);
+}
+
+.login-brand-sub {
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
 .login-tabs {
-    position: absolute;
     display: none;
-    width: min(620px, 92vw);
-    padding: 26px;
+    width: min(380px, 100%);
+    padding: 22px;
     border-radius: var(--radius-lg);
-    border: 1px solid var(--outline-strong);
-    text-align: center;
-    background: linear-gradient(165deg, var(--surface-strong), var(--surface-soft));
-    box-shadow: 0 22px 48px var(--shadow);
-    overflow: hidden;
-    animation: login-float 6.5s ease-in-out infinite;
-}
-
-.login-tabs::before {
-    content: '';
-    position: absolute;
-    top: -160%;
-    left: -55%;
-    width: 44%;
-    height: 320%;
-    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.08), transparent);
-    transform: rotate(18deg);
-    pointer-events: none;
-    animation: login-shine 4.5s ease-in-out infinite;
+    background: var(--surface-strong);
+    box-shadow: inset 0 0 0 1px var(--outline), 0 16px 40px var(--shadow);
+    animation: pop-in var(--dur-slow) var(--ease);
 }
 
 .login-text {
-    position: relative;
-    font-size: clamp(1rem, 2.5vw, 1.2rem);
-    line-height: 1.45;
-    margin-bottom: 18px;
-}
-
-.login-options {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 18px;
-    flex-wrap: wrap;
-}
-
-.connect,
-.cancel {
-    border: 0;
-    border-radius: var(--radius-md);
-    padding: 0.7rem 2rem;
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-    cursor: pointer;
-    transition: var(--transition);
-}
-
-.connect {
-    position: relative;
-    background: linear-gradient(180deg, var(--element-color-soft), var(--element-color-strong));
-    color: #0f1a22;
-    min-width: 170px;
-    overflow: hidden;
-}
-
-.connect::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -52%;
-    width: 40%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-    transform: skewX(-18deg);
-    animation: cta-glint 2.8s ease-in-out infinite;
-}
-
-.connect:hover {
-    filter: brightness(1.05);
-    transform: translateY(-1px);
-}
-
-.cancel {
-    background: rgba(0, 0, 0, 0.18);
-    color: var(--color);
-    border: 1px solid var(--outline);
-}
-
-.cancel:hover {
-    background: rgba(0, 0, 0, 0.3);
-    border-color: var(--outline-strong);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    margin-bottom: 16px;
 }
 
 .input-login {
-    position: relative;
     display: grid;
-    gap: 10px;
+    gap: 8px;
 }
 
 .input-login .email,
 .input-login .password,
 .A2F {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
     color: var(--color);
-    background: rgba(0, 0, 0, 0.16);
+    background: var(--field);
     border: 1px solid var(--outline);
-    border-radius: 12px;
-    width: min(420px, 100%);
-    padding: 0.7rem 0.9rem;
-    margin: 0 auto;
-    font-size: 0.95rem;
-    transition: var(--transition);
+    border-radius: var(--radius-sm);
+    transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
 }
 
 .input-login .email::placeholder,
 .input-login .password::placeholder,
 .A2F::placeholder {
-    color: var(--text-muted);
+    color: var(--text-faint);
+}
+
+.input-login .email:hover,
+.input-login .password:hover,
+.A2F:hover {
+    border-color: var(--outline-strong);
 }
 
 .input-login .email:focus,
 .input-login .password:focus,
 .A2F:focus {
-    border-color: var(--outline-strong);
-    background: rgba(0, 0, 0, 0.28);
-    box-shadow: 0 0 0 4px rgba(126, 173, 203, 0.2);
+    border-color: var(--accent-a);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.login.active .login-tabs {
-    animation: login-enter 0.35s ease both, login-float 6.5s ease-in-out 0.35s infinite;
+.A2F {
+    text-align: center;
+    letter-spacing: 4px;
+    font-variant-numeric: tabular-nums;
 }
 
-@keyframes login-enter {
-    from {
-        opacity: 0;
-        transform: translateY(12px) scale(0.985);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
+.login-options {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
 }
 
-@keyframes login-shine {
-
-    0%,
-    68%,
-    100% {
-        opacity: 0;
-        transform: translateY(0) rotate(18deg);
-    }
-
-    12% {
-        opacity: 1;
-    }
-
-    32% {
-        opacity: 0;
-        transform: translateY(84%) rotate(18deg);
-    }
+.connect,
+.cancel {
+    flex: 1;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 700;
+    transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
-@keyframes login-float {
-
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-2px);
-    }
+.connect {
+    border: 0;
+    color: var(--accent-ink);
+    background: var(--accent-a);
 }
 
-@keyframes cta-glint {
-
-    0%,
-    62%,
-    100% {
-        transform: translateX(0) skewX(-18deg);
-        opacity: 0;
-    }
-
-    16% {
-        opacity: 0.8;
-    }
-
-    32% {
-        transform: translateX(340%) skewX(-18deg);
-        opacity: 0;
-    }
+.connect:hover {
+    background: var(--accent-b);
 }
 
-@media (max-width: 820px) {
-    .login .container {
-        padding: 14px;
-    }
-
-    .login-tabs {
-        padding: 18px;
-        animation: none;
-    }
+.connect:disabled {
+    opacity: 0.6;
+    cursor: progress;
 }
 
+.cancel {
+    flex: 0 0 auto;
+    color: var(--color);
+    background: transparent;
+    border: 1px solid var(--outline-strong);
+}
+
+.cancel:hover {
+    background: var(--hover);
+}
+
+.connect:active,
+.cancel:active {
+    transform: translateY(1px);
+}

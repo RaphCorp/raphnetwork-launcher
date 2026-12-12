@@ -1,124 +1,177 @@
 <div class="container">
-    <div class="nav-settings">
-        <p>Settings</p>
-        <div class="nav-box">
-            <div id="account" class="nav-settings-btn active-settings-BTN">Accounts</div>
-            <div id="java" class="nav-settings-btn">Java</div>
-            <div id="resolution" class="nav-settings-btn">Resolution</div>
-            <div id="launcher" class="nav-settings-btn">Launcher</div>
-            <div id="save" class="nav-settings-btn">Back to home</div>
-        </div>
+    <div class="settings-header">
+        <div class="settings-title">Settings</div>
+        <button class="settings-back" id="settings-back">Back to home</button>
     </div>
 
-    <div id="account-tab" class="container-settings active-container-settings">
-        <div class="titre-tab">Player accounts</div>
-
-        <div class="accounts-list content-scroll">
-            <div class="account" id="add">
-                <div class="add-profile">
-                    <div class="icon-account-add"></div>
+    <div class="settings-scroll content-scroll">
+        <section class="settings-section">
+            <h2 class="section-title">Accounts</h2>
+            <div class="accounts-list">
+                <div class="account" id="add">
+                    <div class="add-profile">
+                        <div class="icon-account-add"></div>
+                    </div>
+                    <div class="add-text-profile">Add an account</div>
                 </div>
-                <div class="add-text-profile">Add an account</div>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <div id="java-tab" class="container-settings content-scroll">
-        <div class="titre-tab">RAM memory</div>
-        <div class="settings-elements-box">
-            <div class="setting-text">
-                Set the RAM allocated to the game. Increasing this value can improve performance, but leave some memory free for your other applications.
-                It is recommended not to exceed 50% of the total RAM.
-            </div>
-            <div class="settings-elements content-evenly">
-                <div class="memory-slider" min="0.5" max="8" step="0.5">
-                    <div class="slider-touch-left">
-                        <span value="0 Go"></span>
-                    </div>
-                    <div class="slider-touch-right">
-                        <span value="0 Go"></span>
-                    </div>
-                    <div class="slider-line">
-                        <span></span>
+        <section class="settings-section">
+            <h2 class="section-title">Java</h2>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Allocated RAM</div>
+                    <div class="setting-desc">
+                        RAM given to the game. Leave some free for other apps; recommended not to exceed 50% of total.
                     </div>
                 </div>
-                <div class="ram-info-block">
-                    <b>Detected total RAM: <span id="total-ram">0 Go</span></b><br>
-                    <b>Available RAM: <span id="free-ram">0 Go</span></b>
+                <div class="setting-control setting-control-stack">
+                    <div class="memory-slider" min="0.5" max="8" step="0.5">
+                        <div class="slider-touch-left">
+                            <span value="0 Go"></span>
+                        </div>
+                        <div class="slider-touch-right">
+                            <span value="0 Go"></span>
+                        </div>
+                        <div class="slider-line">
+                            <span></span>
+                        </div>
+                    </div>
+                    <div class="ram-info-block">
+                        Total: <span id="total-ram">0 Go</span> &nbsp;·&nbsp; Available: <span id="free-ram">0 Go</span>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="titre-tab">Java path</div>
-        <div class="settings-elements-box">
-            <div class="setting-text">
-                The launcher can use the bundled Java, or a custom Java executable if your instance requires it.
-                Bundled Java path: <span class="java-path-txt"></span>
-            </div>
-            <div class="settings-elements content-evenly">
-                <input type="text" class="java-path-input-text" disabled>
-                <input type="file" class="java-path-input-file" accept="application/octet-stream" />
-                <div class="java-path-box">
-                    <div class="java-path-set java-path-btn">Change</div>
-                    <div class="java-path-reset java-path-btn">Default</div>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Extra JVM arguments</div>
+                    <div class="setting-desc">
+                        Added after the ones provided by the server. Example: <span class="setting-code">-Xss1M -Dstdout.toConsole=true</span>
+                    </div>
+                </div>
+                <div class="setting-control">
+                    <input type="text" class="extra-jvm-args input-jvm" placeholder="e.g. -Xss1M -Dstdout.toConsole=true" spellcheck="false">
                 </div>
             </div>
-        </div>
-    </div>
 
-    <div id="resolution-tab" class="container-settings">
-        <div class="titre-tab">Minecraft resolution</div>
-        <div class="settings-elements-box">
-            <div class="setting-text">
-                Set a custom resolution. Default value: 854 x 480. A value such as 1280 x 720 provides a good experience on most screens.
-            </div>
-            <div class="settings-elements content-center">
-                <div class="input-size-element">
-                    <input type="number" class="width-size input-resolution">
-                    <div class="size-cross"></div>
-                    <input type="number" class="height-size input-resolution">
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Java executable</div>
+                    <div class="setting-desc">
+                        Bundled path: <span class="java-path-txt"></span>
+                    </div>
                 </div>
-                <div class="size-reset size-btn">Default</div>
+                <div class="setting-control setting-control-stack">
+                    <input type="text" class="java-path-input-text" disabled>
+                    <input type="file" class="java-path-input-file" accept="application/octet-stream" />
+                    <div class="java-path-box">
+                        <button class="java-path-set java-path-btn">Change</button>
+                        <button class="java-path-reset java-path-btn">Default</button>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <div id="launcher-tab" class="container-settings content-scroll">
-        <div class="titre-tab">Download</div>
-        <div class="settings-elements-box">
-            <div class="setting-text">
-                Maximum number of files downloaded in parallel during updates. A value too high can reduce stability depending on your connection.
-            </div>
-            <div class="settings-elements content-center">
-                <input type="number" class="max-files input-max-files">
-                <p>simultaneous files</p>
-                <div class="max-files-reset max-files-btn">Default</div>
-            </div>
-        </div>
+        <section class="settings-section">
+            <h2 class="section-title">Resolution</h2>
 
-        <div class="titre-tab">Theme</div>
-        <div class="settings-elements-box">
-            <div class="setting-text">
-                Choose the launcher appearance: light, dark, or automatic depending on your system.
-            </div>
-            <div class="settings-elements content-center theme-box">
-                <div class="theme-btn theme-btn-clair">Light</div>
-                <div class="theme-btn theme-btn-sombre">Dark</div>
-                <div class="theme-btn theme-btn-auto">Auto</div>
-            </div>
-        </div>
-
-        <div class="titre-tab">When the game starts</div>
-        <div class="settings-elements-box">
-            <div class="setting-text">
-                Choose how the launcher behaves when Minecraft starts.
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Resolution presets</div>
+                    <div class="setting-desc">Quick picks for common screen sizes.</div>
+                </div>
+                <div class="setting-control">
+                    <div class="resolution-presets">
+                        <div class="res-preset" data-w="854" data-h="480">854 × 480</div>
+                        <div class="res-preset" data-w="1280" data-h="720">1280 × 720</div>
+                        <div class="res-preset" data-w="1600" data-h="900">1600 × 900</div>
+                        <div class="res-preset" data-w="1920" data-h="1080">1920 × 1080</div>
+                    </div>
+                </div>
             </div>
 
-            <div class="settings-elements content-evenly close-box">
-                <div class="close-launcher close-btn">Close the launcher</div>
-                <div class="close-none close-btn">Keep the launcher open</div>
-                <div class="close-all close-btn">Close the game too</div>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Custom size</div>
+                    <div class="setting-desc">Default: 854 × 480.</div>
+                </div>
+                <div class="setting-control">
+                    <div class="input-size-element">
+                        <input type="number" class="width-size input-resolution">
+                        <div class="size-cross"></div>
+                        <input type="number" class="height-size input-resolution">
+                    </div>
+                    <button class="size-reset size-btn">Default</button>
+                </div>
             </div>
-        </div>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Fullscreen</div>
+                    <div class="setting-desc">Start Minecraft in fullscreen, covering the whole screen.</div>
+                </div>
+                <div class="setting-control">
+                    <div class="toggle-switch" id="fullscreen-toggle" role="switch" aria-label="Fullscreen">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="settings-section">
+            <h2 class="section-title">Launcher</h2>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Download threads</div>
+                    <div class="setting-desc">Files downloaded in parallel during updates. Too high can reduce stability.</div>
+                </div>
+                <div class="setting-control">
+                    <input type="number" class="max-files input-max-files">
+                    <span class="setting-unit">simultaneous files</span>
+                    <button class="max-files-reset max-files-btn">Default</button>
+                </div>
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Theme</div>
+                    <div class="setting-desc">Light, dark, or automatic based on your system.</div>
+                </div>
+                <div class="setting-control theme-box">
+                    <button class="theme-btn theme-btn-clair">Light</button>
+                    <button class="theme-btn theme-btn-sombre">Dark</button>
+                    <button class="theme-btn theme-btn-auto">Auto</button>
+                </div>
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">Accent color</div>
+                    <div class="setting-desc">Used for buttons, highlights and the dock rail.</div>
+                </div>
+                <div class="setting-control accent-box">
+                    <div class="accent-swatch" data-accent="cyan" title="Cyan"><span></span></div>
+                    <div class="accent-swatch" data-accent="violet" title="Violet"><span></span></div>
+                    <div class="accent-swatch" data-accent="emerald" title="Emerald"><span></span></div>
+                    <div class="accent-swatch" data-accent="sunset" title="Sunset"><span></span></div>
+                </div>
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <div class="setting-label">When the game starts</div>
+                    <div class="setting-desc">How the launcher behaves when Minecraft launches.</div>
+                </div>
+                <div class="setting-control close-box">
+                    <button class="close-launcher close-btn">Close the launcher</button>
+                    <button class="close-none close-btn">Keep it open</button>
+                    <button class="close-all close-btn">Close the game too</button>
+                </div>
+            </div>
+        </section>
     </div>
 </div>

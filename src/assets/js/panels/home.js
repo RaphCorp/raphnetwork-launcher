@@ -130,7 +130,7 @@ class Home {
 
     accessibleInstance(instancesList, auth) {
         if (!Array.isArray(instancesList) || instancesList.length === 0) return null
-        return instancesList.find(instance => this.isInstanceAccessible(instance, auth)) || instancesList[0] || null
+        return instancesList.find(instance => this.isInstanceAccessible(instance, auth)) || null
     }
 
     async instancesDeck() {
@@ -171,6 +171,11 @@ class Home {
         let currentSelected = instancesList.find(i => i.name == configClient.instance_select)
         let instanceSelect = currentSelected && this.isInstanceAccessible(currentSelected, auth) ? configClient.instance_select : null
 
+        if (!instanceSelect && !fallbackInstance && configClient.instance_select) {
+            configClient.instance_select = null
+            await this.db.updateData('configClient', configClient)
+        }
+
         if (!instanceSelect && fallbackInstance) {
             configClient.instance_select = fallbackInstance.name
             instanceSelect = fallbackInstance.name
@@ -180,24 +185,27 @@ class Home {
         deck.innerHTML = ''
         this.cardRefs = {}
 
-        for (let instance of instancesList) {
-            let accessible = this.isInstanceAccessible(instance, auth)
+        // Instances the account isn't whitelisted on are not rendered at all.
+        let visibleInstances = instancesList.filter(instance => this.isInstanceAccessible(instance, auth))
+
+        if (visibleInstances.length === 0) {
+            deck.innerHTML = '<div class="deck-error">No instances are available for this account.</div>'
+            document.querySelector('.play-bar-instance-name').textContent = 'No instance available'
+            return
+        }
+
+        for (let instance of visibleInstances) {
             let card = document.createElement('div')
-            card.className = `instance-card${instance.name == instanceSelect ? ' card-active' : ''}${accessible ? '' : ' card-locked'}`
+            card.className = `instance-card${instance.name == instanceSelect ? ' card-active' : ''}`
             card.dataset.id = instance.name
 
             let escName = this.escapeHtml(instance.name)
             let mcVersion = this.escapeHtml(instance.loader?.minecraft_version || '—')
             let loaderRaw = instance.loader?.loader_type && instance.loader.loader_type != 'none' ? String(instance.loader.loader_type) : 'vanilla'
             let loaderType = loaderRaw.charAt(0).toUpperCase() + loaderRaw.slice(1)
-            let lockBadge = accessible ? '' : `
-                <div class="card-lock" title="Whitelist only">
-                    <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
-                </div>`
-
             card.innerHTML = `
                 <div class="card-top">
-                    <div class="card-name" title="${escName}">${escName}</div>${lockBadge}
+                    <div class="card-name" title="${escName}">${escName}</div>
                 </div>
                 <div class="card-badges">
                     <span class="card-badge card-badge-version">${mcVersion}</span>
@@ -248,7 +256,7 @@ class Home {
         if (!this.isInstanceAccessible(targetInstance, auth)) {
             new popup().openPopup({
                 title: 'Access denied',
-                content: `You are not whitelisted on ${this.escapeHtml(name)}.`,
+                content: `You no longer have access to ${this.escapeHtml(name)}.`,
                 color: 'red',
                 options: true
             })
@@ -351,6 +359,7 @@ class Home {
         if (instance.length) this.lastInstancesList = instance;
         let authenticator = configClient ? await this.db.readData('accounts', configClient.account_selected) : undefined
         let options = configClient ? instance.find(i => i.name == configClient.instance_select) : undefined
+        if (options && !this.isInstanceAccessible(options, authenticator)) options = undefined
 
         let playInstanceBTN = document.querySelector('.play-instance')
         let infoStartingBOX = document.querySelector('.info-starting-game')
